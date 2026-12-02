@@ -1,0 +1,72 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    /* outline: 1px solid red; */
+}
+
+body {
+    background-color: darkgreen;
+
+    /* border: 1px solid red; */
+    /* height: 100dvh; */
+    width: 100dvw;
+    padding: 2dvh 3dvw;
+
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: 1dvw;
+    /* grid-template-rows: 15dvh 80dvh; */
+    /* grid-template-rows: 1fr 1fr; */
+    row-gap: 3dvh;
+    /* justify-items: center; */
+    /* justify-content: center; */
+}
+
+.card {
+    width: 100%;
+    display: block;
+    height: auto;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+.card-container {
+    border: 3px solid white;
+    /* width: 9dvw; */
+    width: 100%;
+    /* height: 100%; */
+    /* aspect-ratio: 5 / 7; */
+    border-radius: 15px;
+
+    @media (max-width: 768px) {
+        /* width: 12dvw; */
+        border: 2px solid white;
+        border-radius: 10px;
+    }
+}
+
+
+
+.tableau>*+* {
+    margin-top: -25%;
+}
+
+.tableau .card .card {
+    margin-top: -112%;
+}
+
+#flipped {
+    grid-column: 2 / 4;
+    display: flex;
+    --card-w: calc(50% - 1dvw);
+}
+
+#flipped .card {
+    flex: 0 0 var(--card-w);
+}
+
+#flipped .card:not(:first-child) {
+    margin-left: calc(var(--card-w)*-0.8);
+}
