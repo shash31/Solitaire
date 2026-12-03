@@ -32,27 +32,86 @@
                 <rect x="0" y="0" width="10" height="10" fill="white" />
                 <rect x="2" y="2" width="5" height="5" fill="blue" transform="rotate(45 5 5)" />
             </pattern>
-            <symbol id="redo" viewBox="0 0 512 512" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M500.33 0h-47.41a12 12 0 0 0-12 12.57l4 82.76A247.42 247.42 0 0 0 256 8C119.34 8 7.9 119.53 8 256.19 8.1 393.07 119.1 504 256 504a247.1 247.1 0 0 0 166.18-63.91 12 12 0 0 0 .48-17.43l-34-34a12 12 0 0 0-16.38-.55A176 176 0 1 1 402.1 157.8l-101.53-4.87a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12h200.33a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12z"/>
+            <symbol id="redo" viewBox="0 0 512 512" stroke="black" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path
+                    d="M500.33 0h-47.41a12 12 0 0 0-12 12.57l4 82.76A247.42 247.42 0 0 0 256 8C119.34 8 7.9 119.53 8 256.19 8.1 393.07 119.1 504 256 504a247.1 247.1 0 0 0 166.18-63.91 12 12 0 0 0 .48-17.43l-34-34a12 12 0 0 0-16.38-.55A176 176 0 1 1 402.1 157.8l-101.53-4.87a12 12 0 0 0-12.57 12v47.41a12 12 0 0 0 12 12h200.33a12 12 0 0 0 12-12V12a12 12 0 0 0-12-12z" />
             </symbol>
         </defs>
     </svg>
 
-    <div id="deck"></div>
-    <div id="flipped"></div>
+    <header>
+        <h1>Solitaire</h1>
+        <p id="info">
+            <span id="time">
+                <svg xmlns="http://www.w3.org/2000/svg" id="clock-svg" viewBox="0 0 24 24" fill="none">
+                    <path
+                        d="M12 7V12L14.5 13.5M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z"
+                        stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span id="time-placeholder">00:00</span>
+            </span>
+            <span id="movecount">Moves: 0</span>
+        </p>
+    </header>
 
-    <div id="clubs" class="card-container"></div>
-    <div id="hearts" class="card-container"></div>
-    <div id="spades" class="card-container"></div>
-    <div id="diamonds" class="card-container"></div>
+    <section id="toolbar">
+        <button id="newgame">+ New Game</button>
+        <button id="undo">
+            <svg fill="white" xmlns="http://www.w3.org/2000/svg" id="undo-svg" viewBox="0 0 52 52"
+                enable-background="new 0 0 52 52" xml:space="preserve">
+                <path d="M30.3,12.6c10.4,0,18.9,8.4,18.9,18.9s-8.5,18.9-18.9,18.9h-8.2c-0.8,0-1.3-0.6-1.3-1.4v-3.2
+	c0-0.8,0.6-1.5,1.4-1.5h8.1c7.1,0,12.8-5.7,12.8-12.8s-5.7-12.8-12.8-12.8H16.4c0,0-0.8,0-1.1,0.1c-0.8,0.4-0.6,1,0.1,1.7l4.9,4.9
+	c0.6,0.6,0.5,1.5-0.1,2.1L18,29.7c-0.6,0.6-1.3,0.6-1.9,0.1l-13-13c-0.5-0.5-0.5-1.3,0-1.8L16,2.1c0.6-0.6,1.6-0.6,2.1,0l2.1,2.1
+	c0.6,0.6,0.6,1.6,0,2.1l-4.9,4.9c-0.6,0.6-0.6,1.3,0.4,1.3c0.3,0,0.7,0,0.7,0L30.3,12.6z" />
+            </svg>
+            Undo
+        </button>
+        <button id="hint">
+            <svg id="hint-svg" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M10 0a1 1 0 011 1v1a1 1 0 11-2 0V1a1 1 0 011-1zM12 17v1.5a1.5 1.5 0 01-1.5 1.5h-1A1.5 1.5 0 018 18.5V17h4zM18 9a1 1 0 100 2h1a1 1 0 100-2h-1zM0 10a1 1 0 011-1h1a1 1 0 110 2H1a1 1 0 01-1-1zM4.343 2.929A1 1 0 002.93 4.343l.707.707A1 1 0 105.05 3.636l-.707-.707zM14.95 5.05a1 1 0 010-1.414l.707-.707a1 1 0 111.414 1.414l-.707.707a1 1 0 01-1.414 0zM13.268 11.307C12.65 12.181 12 13.124 12 14.195V15H8v-.805c0-1.07-.65-2.014-1.268-2.888a4 4 0 116.536 0z"
+                    fill="yellow" />
+            </svg>
+            Hint
+        </button>
 
-    <div class="tableau"></div>
-    <div class="tableau"></div>
-    <div class="tableau"></div>
-    <div class="tableau"></div>
-    <div class="tableau"></div>
-    <div class="tableau"></div>
-    <div class="tableau"></div>
+        <button id="help">
+            <svg fill="white" id="help-svg" viewBox="0 0 36 36" version="1.1"
+                preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"
+                xmlns:xlink="http://www.w3.org/1999/xlink">
+                <path d="M18,2A16,16,0,1,0,34,18,16,16,0,0,0,18,2Zm0,30A14,14,0,1,1,32,18,14,14,0,0,1,18,32Z"
+                    class="clr-i-outline clr-i-outline-path-1"></path>
+                <path
+                    d="M18.29,8.92a7.38,7.38,0,0,0-5.72,2.57,1,1,0,0,0-.32.71.92.92,0,0,0,.95.92,1.08,1.08,0,0,0,.71-.29,5.7,5.7,0,0,1,4.33-2c2.36,0,3.83,1.52,3.83,3.41v.05c0,2.21-1.76,3.44-4.54,3.65a.8.8,0,0,0-.76.92s0,2.32,0,2.75a1,1,0,0,0,1,.9h.11a1,1,0,0,0,.9-1V19.45c3-.42,5.43-2,5.43-5.28v-.05C24.18,11.12,21.84,8.92,18.29,8.92Z"
+                    class="clr-i-outline clr-i-outline-path-2"></path>
+                <circle cx="17.78" cy="26.2" r="1.25" class="clr-i-outline clr-i-outline-path-3"></circle>
+                <rect x="0" y="0" width="36" height="36" fill-opacity="0" />
+            </svg>
+        </button>
+    </section>
+
+    <section id="game">
+        <div id="deck"></div>
+        <div id="flipped"></div>
+
+        <div id="clubs" class="card-container"></div>
+        <div id="hearts" class="card-container"></div>
+        <div id="spades" class="card-container"></div>
+        <div id="diamonds" class="card-container"></div>
+
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+        <div class="tableau"></div>
+    </section>
+
+    <footer>
+        
+    </footer>
 
     <script src="script.js"></script>
 </body>
