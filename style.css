@@ -164,6 +164,11 @@ header {
     margin-top: -112%;
 }
 
+.hint {
+    outline: 4px solid yellow !important;
+    border-radius: 8px;
+}
+
 #flipped {
     grid-column: 2 / 4;
     display: flex;
