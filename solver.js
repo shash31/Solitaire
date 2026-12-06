@@ -154,7 +154,6 @@ export function solvable(deckpile) {
     // Solution is a search problem
     
     // DFS
-
 }
 
 export function moveForCard(card, col, state, stack=false) {

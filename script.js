@@ -590,10 +590,11 @@ function makeDraggableCard(card, pile) {
         console.log('card no in click listener, ', card)
         let stack = [card]
         const dst = moveForCard(card, col, state, wrapper.lastElementChild.classList.contains('card'))
+        let transition;
         if (dst != -1) {
             console.log('possible to move to ', dst)
             wrapper.dataset.pile = dst
-
+            wrapper.style.viewTransitionName = 'moving-card'
             let ind;
             if (col < 7) { // Tableau
                 for (ind = 0; ind < tableaus[col].length; ind++) {
@@ -610,7 +611,7 @@ function makeDraggableCard(card, pile) {
                 for (const foundation of foundations) {
                     if (foundation.id == suit_order[dst - 8]) {
                         foundation_cards[foundation.id]++
-                        document.startViewTransition(() => {
+                        transition = document.startViewTransition(() => {
                             foundation.replaceChildren(wrapper)
 
                             if (col < 7) { // from tableau
@@ -635,7 +636,7 @@ function makeDraggableCard(card, pile) {
                 }
                 console.log('moving to tableau')
                 console.log('last card: ', lastelem)
-                document.startViewTransition(() => {
+                transition = document.startViewTransition(() => {
                     lastelem.append(wrapper)
 
                     if (col < 7) { // from tableau
@@ -647,6 +648,10 @@ function makeDraggableCard(card, pile) {
                     }
                 })
             }
+
+            transition.finished.then(() => {
+                wrapper.style.viewTransitionName = null
+            }) 
 
             if (col == 7) { // Waste
                 stockpile.pop()
