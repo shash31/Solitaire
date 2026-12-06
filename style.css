@@ -134,7 +134,7 @@ header {
     -webkit-user-select: none;
     -ms-user-select: none;
     user-select: none;
-    animation: ease-in-out 0.5s;
+    /* view-transition-name: moving-card; */
 
     svg {
         display: block;
@@ -145,6 +145,11 @@ header {
         width: 100%;
     }
 }
+
+/* ::view-transition-group(moving-card) {
+    animation-duration: 1s;
+
+} */
 
 .card-container {
     outline: 4px solid white;

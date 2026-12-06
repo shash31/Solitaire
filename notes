@@ -1,0 +1,49 @@
+Build a canonical string from only the things that define the position, and leave out anything about how you got there (move history, the stock pointer, column order).
+
+## What goes in the key
+
+- **Each tableau column:** its face-down count plus its face-up cards in order. In your thoughtful solver, don't include what the face-down cards are, because the solver doesn't know them. (For a perfect-information solver, include them.)
+- **Foundations:** the four counts (0 to 13 each).
+- **The ring (stock and waste):** the cards still in it, in their original deal order. Since you can rotate freely, the pointer position doesn't matter, and removed cards just leave gaps.
+
+## Code
+
+Encode each card as one character so the keys stay short:
+
+```js
+const ch = n => String.fromCharCode(48 + n)   // works for 0..51 and for counts
+
+function stateKey(tableaus, faceDown, foundation_cards, ring) {
+    const cols = tableaus.map((col, i) => {
+        const up = col.slice(faceDown[i])      // face-up cards only
+        return ch(faceDown[i]) + up.map(ch).join('')
+    })
+    cols.sort()                                // canonical column order (any consistent order works)
+
+    const found = suit_order.map(s => ch(foundation_cards[s])).join('')
+    return cols.join('|') + '#' + found + '#' + ring.map(ch).join('')
+}
+```
+
+(Assuming your solver keeps `tableaus` as full arrays plus a face-down count per column. Adjust if your representation differs.)
+
+## Using it
+
+```js
+const visited = new Set()
+
+function search(state) {
+    const key = stateKey(...)
+    if (visited.has(key)) return false
+    visited.add(key)
+    ...
+}
+```
+
+Marking a state as visited when you enter it is fine for finding a win. If you reach it again by another path, either it already failed, or it's an ancestor you're still exploring and skipping it avoids a cycle.
+
+## Things to watch
+
+- **Memory.** A key is roughly 50 to 80 characters, so a few million states can use hundreds of MB. Your node budget should keep you well under that, but it's the first thing to check if the worker gets slow or crashes.
+- **Compact alternative.** If memory becomes a problem, hash each column into a number (a polynomial hash over its cards), combine the column hashes with `+` (which is order-independent, so no sorting needed), and store only the numbers in the Set. Two different states could occasionally collide, but a collision can only make the solver skip a state, which costs you a missed win. It can never produce a false "solvable" result, because you replay the final move list to confirm it.
+- **Don't include** the move list, the score, or the number of moves made so far. Two paths to the same position should count as the same state.

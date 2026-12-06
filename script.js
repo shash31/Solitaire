@@ -1,5 +1,5 @@
 import { JSConfetti } from './confetti.js'
-import { hint, solvable } from './solver.js'
+import { hint, moveForCard, solvable } from './solver.js'
 
 // 0 - 12: Spades, 13-25: Hearts, 26-38: Clubs, 39-51: Diamonds
 let deckpile = Array.from({ length: 52 }, (_, i) => i);
@@ -133,12 +133,7 @@ document.getElementById('undo').addEventListener('click', () => {
         // Updating visually
         flipped.lastElementChild.remove()
         flipped.lastElementChild?.setAttribute('draggable', true)
-        if (stockpile.length >= MAX_WASTE_CARDS) {
-            // Also have to prepend previous first card present in flipped
-            const oldCard = makeDraggableCard(stockpile.at(-MAX_WASTE_CARDS), 7)
-            oldCard.setAttribute('draggable', false)
-            flipped.prepend(oldCard)
-        }
+        prependToWaste()
 
         if (deckpile.length == 1) { // Replacing redo svg with back of card
             deck.replaceChildren(makeCard(-1))
@@ -345,7 +340,7 @@ function dealTableaus() {
     }
 }
 
-document.getElementById('hint').addEventListener('click', () => {
+function getState() {
     const state = { waste: stockpile, tableau: [], foundation: [] }
     for (const suit of suit_order) {
         state['foundation'].push(foundation_cards[suit])
@@ -363,6 +358,12 @@ document.getElementById('hint').addEventListener('click', () => {
             state['tableau'][i].push(faceup ? card : -1)
         }
     }
+
+    return state
+}
+
+document.getElementById('hint').addEventListener('click', () => {
+    const state = getState()
 
     console.log('State: ')
     console.log(state)
@@ -393,7 +394,7 @@ document.getElementById('hint').addEventListener('click', () => {
 
 })
 
-function highlightHint(col, card=undefined) {
+function highlightHint(col, card = undefined) {
     if (col < 7) {
         if (tableaudivs[col].children.length == 0) {
             tableaudivs[col].classList.add('hint')
@@ -575,6 +576,107 @@ function makeDraggableCard(card, pile) {
     wrapper.addEventListener('dragend', () => {
         wrapper.style.opacity = '1';
     });
+    wrapper.addEventListener('click', () => {
+        const card = Number(wrapper.id.split('-')[0])
+        const col = wrapper.dataset.pile
+        if (col == 7) {
+            // If from waste make sure its latest card
+            if (stockpile.at(-1) != card) return
+        }
+        console.log('clicked')
+        let state = getState()
+        console.log('Got state: ')
+        console.log(state)
+        console.log('card no in click listener, ', card)
+        let stack = [card]
+        const dst = moveForCard(card, col, state, wrapper.lastElementChild.classList.contains('card'))
+        if (dst != -1) {
+            console.log('possible to move to ', dst)
+            wrapper.dataset.pile = dst
+
+            let ind;
+            if (col < 7) { // Tableau
+                for (ind = 0; ind < tableaus[col].length; ind++) {
+                    if (tableaus[col][ind] == card) break
+                }
+                stack = tableaus[col].splice(ind)
+                console.log('ind: ', ind)
+                console.log(Boolean(ind))
+                console.log(state['tableau'][col][ind - 1] == -1)
+                console.log('stack: ', stack)
+            }
+
+            if (dst > 7) { // Foundation
+                for (const foundation of foundations) {
+                    if (foundation.id == suit_order[dst - 8]) {
+                        foundation_cards[foundation.id]++
+                        document.startViewTransition(() => {
+                            foundation.replaceChildren(wrapper)
+
+                            if (col < 7) { // from tableau
+                                if (ind != 0 && state['tableau'][col][ind - 1] == -1) { // Reveal new card
+                                    console.log('last element at starting column: ', tableaudivs[col].lastElementChild)
+                                    tableaudivs[col].lastElementChild.remove()
+                                    tableaudivs[col].append(makeDraggableCard(tableaus[col].at(-1), col))
+                                }
+                            }
+                        })
+                    }
+                }
+            } else { // Tableau
+                let lastelem;
+                if (tableaudivs[dst].children.length == 0) {
+                    lastelem = tableaudivs[dst]
+                } else {
+                    lastelem = tableaudivs[dst].lastElementChild
+                    while (lastelem.lastElementChild?.classList.contains('card')) {
+                        lastelem = lastelem.lastElementChild
+                    }
+                }
+                console.log('moving to tableau')
+                console.log('last card: ', lastelem)
+                document.startViewTransition(() => {
+                    lastelem.append(wrapper)
+
+                    if (col < 7) { // from tableau
+                        if (ind != 0 && state['tableau'][col][ind - 1] == -1) { // Reveal new card
+                            console.log('last element at starting column: ', tableaudivs[col].lastElementChild)
+                            tableaudivs[col].lastElementChild.remove()
+                            tableaudivs[col].append(makeDraggableCard(tableaus[col].at(-1), col))
+                        }
+                    }
+                })
+            }
+
+            if (col == 7) { // Waste
+                stockpile.pop()
+                prependToWaste()
+            } else if (col > 7) { // Foundation
+                const suit = suit_order[Math.floor(card / 13)]
+                foundation_cards[suit]--
+                for (const foundation of foundations) {
+                    if (foundation.id == suit) {
+                        if (card % 13 == 0) { // Ace
+                            foundation.replaceChildren(suitIcon(foundation.id))
+                        } else {
+                            foundation.replaceChildren(makeDraggableCard(card - 1, Math.floor(card / 13) + 8))
+                        }
+                    }
+                }
+            }
+
+            if (dst < 7) {
+                tableaus[dst] = tableaus[dst].concat(stack)
+            }
+
+            console.log('stockpile: ')
+            console.log(stockpile)
+            console.log('tableaus: ')
+            console.log(tableaus)
+            console.log('foundations: ')
+            console.log(foundation_cards)
+        }
+    })
 
     return wrapper
 }

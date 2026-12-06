@@ -154,5 +154,22 @@ export function solvable(deckpile) {
     // Solution is a search problem
     
     // DFS
+
+}
+
+export function moveForCard(card, col, state, stack=false) {
+    // Function for clicking instead of drag and drop
     
+    // First check if can go in fountain
+    const f = canGoInFountain(card, state)
+    if (f != -1) return f
+
+    // Check if can go somewhere in tableau
+    for (let i = 0; i < 7; i++) {
+        if (i == col) continue
+
+        if (isStackable(card, i, state)) return i
+    }
+
+    return -1
 }
