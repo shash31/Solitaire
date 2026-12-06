@@ -3,6 +3,7 @@
     padding: 0;
     box-sizing: border-box;
     /* outline: 1px solid red; */
+    --vt-duration: 0.6s;
 }
 
 body {
@@ -145,8 +146,8 @@ header {
     }
 }
 
-::view-transition-group(moving-card) {
-    animation-duration: 1s;
+::view-transition-group(*) {
+    animation-duration: var(--vt-duration);
 }
 
 .card-container {
@@ -160,7 +161,7 @@ header {
 }
 
 .tableau>*+* {
-    margin-top: -25%;
+    margin-top: -120%;
 }
 
 .tableau .card .card {

@@ -301,7 +301,7 @@ function undoFromTableau(pile, card, wrapper) {
         if (!stackable) {
             // Undo reveal of new card
             lastcard.remove()
-            tableaudivs[pile].append(makeCard(-2))
+            tableaudivs[pile].append(makeCard(-1))
             tableaudivs[pile].append(wrapper)
         } else {
             lastcard.append(wrapper)
@@ -451,15 +451,13 @@ function makeCard(number) {
 
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
-
-    if (number == -2) { // For tableaus (cropped version of back)
-        svg.setAttribute('viewBox', '0 0 250 100')
-        svg.innerHTML = `<rect x="0" y="0" width="250" height="100" rx="16" fill="white" stroke="#333" stroke-width="2"/>`;
-        svg.innerHTML += `<rect x="8" y="8" width="234" height="92" rx="16" fill="url(#cardback)" />`;
-        return svg
-    }
-
     svg.setAttribute("viewBox", "0 0 250 350");
+
+    // if (number == -2) { // For tableaus (cropped version of back)
+    //     svg.innerHTML = `<rect x="0" y="0" width="250" height="100" rx="16" fill="white" stroke="#333" stroke-width="2"/>`;
+    //     svg.innerHTML += `<rect x="8" y="8" width="234" height="92" rx="16" fill="url(#cardback)" />`;
+    //     return svg
+    // }
 
     if (number == -1) { // back of card (for deck)
         svg.innerHTML = `<rect x="0" y="0" width="250" height="350" rx="16" fill="white" stroke="#333" stroke-width="2"/>`;
@@ -513,16 +511,16 @@ deck.addEventListener('click', () => {
         console.log('Deck: ')
         console.log([...deckpile])
         console.log([...tableaus])
+        document.documentElement.style.setProperty('--vt-duration', '0.3s')
         for (let i = 0; i < 7; i++) {
             for (let j = 0; j < i; j++) {
-                // Back card SVGs
-                tableaudivs[i].append(makeCard(-2))
+                tableaudivs[i].append(makeCard(-1))
             }
             const lastCard = tableaus[i][i]
             tableaudivs[i].append(makeDraggableCard(lastCard, i))
         }
+        animateDeal()
         dealt = true
-
         startTimer()
     } else {
         if (deckpile.length == 0) {
@@ -557,6 +555,34 @@ deck.addEventListener('click', () => {
     console.log('Moves: ', [...moves])
 })
 
+async function animateDeal() {
+    // Cards in the order they're dealt: row i, then each column j >= i
+    const cards = []
+    for (let i = 0; i < 7; i++)
+        for (let j = i; j < 7; j++)
+            cards.push(tableaudivs[j].children[i])
+
+    // Measure everything first, then animate
+    const from = deck.getBoundingClientRect()
+    const rects = cards.map(el => el.getBoundingClientRect())
+
+    const finished = cards.map((el, i) => {
+        el.style.position = 'relative'
+        el.style.zIndex = 100 + i            // later cards fly on top
+        const dx = from.left - rects[i].left
+        const dy = from.top - rects[i].top
+        const anim = el.animate(
+            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+            { duration: 350, delay: i * 60, easing: 'ease-out', fill: 'backwards' }
+        )
+        return anim.finished.then(() => {
+            el.style.zIndex = ''
+            el.style.position = ''
+        })
+    })
+    await Promise.all(finished)
+}
+
 function makeDraggableCard(card, pile) {
     const wrapper = document.createElement('div')
     const svg = makeCard(card)
@@ -565,6 +591,7 @@ function makeDraggableCard(card, pile) {
     wrapper.classList.add('card')
     wrapper.id = `${card}-wrapper`
     wrapper.dataset.pile = pile
+    wrapper.style.viewTransitionName = `card-${card}`
     wrapper.addEventListener('dragstart', (e) => {
         e.stopPropagation();
         console.log('dragging')
@@ -593,8 +620,8 @@ function makeDraggableCard(card, pile) {
         let transition;
         if (dst != -1) {
             console.log('possible to move to ', dst)
+            document.documentElement.style.setProperty('--vt-duration', '0.6s')
             wrapper.dataset.pile = dst
-            wrapper.style.viewTransitionName = 'moving-card'
             let ind;
             if (col < 7) { // Tableau
                 for (ind = 0; ind < tableaus[col].length; ind++) {
@@ -611,7 +638,7 @@ function makeDraggableCard(card, pile) {
                 for (const foundation of foundations) {
                     if (foundation.id == suit_order[dst - 8]) {
                         foundation_cards[foundation.id]++
-                        transition = document.startViewTransition(() => {
+                        document.startViewTransition(() => {
                             foundation.replaceChildren(wrapper)
 
                             if (col < 7) { // from tableau
@@ -636,7 +663,7 @@ function makeDraggableCard(card, pile) {
                 }
                 console.log('moving to tableau')
                 console.log('last card: ', lastelem)
-                transition = document.startViewTransition(() => {
+                document.startViewTransition(() => {
                     lastelem.append(wrapper)
 
                     if (col < 7) { // from tableau
@@ -648,10 +675,6 @@ function makeDraggableCard(card, pile) {
                     }
                 })
             }
-
-            transition.finished.then(() => {
-                wrapper.style.viewTransitionName = null
-            }) 
 
             if (col == 7) { // Waste
                 stockpile.pop()
