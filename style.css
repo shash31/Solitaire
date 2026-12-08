@@ -174,21 +174,7 @@ header {
   animation-duration: var(--cf-duration);
 }
 
-/* Waste cards (see #waste > * below) that appear or disappear don't fade: a new one is shown straight away
-   and an old one is gone straight away. Hiding the old snapshot matters, because with only `animation: none`
-   it would stay fully visible for the whole transition. */
-::view-transition-new(.no-fade-child):only-child {
-  animation: none;
-}
-
-::view-transition-old(.no-fade-child):only-child {
-  animation: none;
-  display: none;
-}
-
-#waste > * {
-    view-transition-class: no-fade-child;
-}
+/* The z-index of each card's group is set by render.js (stackCards) */
 
 .card-container {
     outline: 4px solid white;

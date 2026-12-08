@@ -108,6 +108,39 @@ export function renderBoard(view) {
     for (let column = 0; column < TABLEAU_COUNT; column++) renderTableauColumn(view, column)
 }
 
+// A card's group in a view transition is painted in the order the browser captured it: cards that are only in the
+// new state (entering) end up on top of everything, and the rest keep their old order. That puts entering waste
+// cards over the rest of the waste and lets cards that slide across the tableau go under other columns. So the
+// z-index of each group is set per transition: moving cards on top, then still cards, then entering cards.
+// (The page background is the "root" group with no z-index, so entering cards stay above it.)
+const Z_ENTERING = 0
+const Z_STILL = 1
+const Z_MOVING = 2
+const stackingSheet = new CSSStyleSheet()
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, stackingSheet]
+
+function getCardPositions() {
+    const positions = new Map()
+    for (const cardEl of document.querySelectorAll('.card')) {
+        const { left, top } = cardEl.getBoundingClientRect()
+        positions.set(cardEl.dataset.card, { left, top })
+    }
+    return positions
+}
+
+// oldPositions is getCardPositions() from before the board was redrawn. Call this once the new board is drawn.
+// The rules stay in the sheet after the transition, which is fine: they are replaced at the next one.
+function stackCards(oldPositions) {
+    const rules = []
+    for (const [card, { left, top }] of getCardPositions()) {
+        const old = oldPositions.get(card)
+        const hasMoved = old && (Math.abs(old.left - left) > 1 || Math.abs(old.top - top) > 1)
+        const zIndex = !old ? Z_ENTERING : hasMoved ? Z_MOVING : Z_STILL
+        rules.push(`::view-transition-group(card-${card}) { z-index: ${zIndex}; }`)
+    }
+    stackingSheet.replaceSync(rules.join('\n'))
+}
+
 // Redraws the board, optionally sliding the cards to their new places with a view transition.
 // getView is a function returning the view. It is called when the DOM is actually updated, which with a view
 // transition is a moment after this function is called, so the board always shows the latest game.
@@ -123,7 +156,11 @@ export async function updateBoard(getView, {
     // style.css reads these for the sliding animation of every card (::view-transition-group)
     document.documentElement.style.setProperty('--vt-duration', duration)
     document.documentElement.style.setProperty('--vt-easing', easing)
-    const transition = document.startViewTransition(() => renderBoard(getView()))
+    const oldPositions = getCardPositions()
+    const transition = document.startViewTransition(() => {
+        renderBoard(getView())
+        stackCards(oldPositions)
+    })
     try {
         await transition.finished
     } catch {

@@ -56,8 +56,8 @@ function printState() {
 const HINT_DURATION_MS = 3000
 const HINT_DESTINATION_DELAY_MS = 250
 const MOVE_TRANSITION_DURATION = '0.6s'
-const AUTOFINISH_TRANSITION_DURATION = '0.25s'
-const AUTOFINISH_TRANSITION_EASING = 'linear' // Constant speed, instead of the default ease
+const AUTOFINISH_TRANSITION_DURATION = '0.15s'
+const AUTOFINISH_TRANSITION_EASING = 'ease-in'
 const AUTOFINISH_DRAW_DELAY_MS = 40
 const DRAW_MOVE = String(WASTE_PILE)
 const RECYCLE_MOVE = 'R'
@@ -462,7 +462,9 @@ async function autofinish() {
     while (!isWon) {
         const fmove = findFoundationMove()
         if (fmove == null) {
-            handleStockClick()
+            drawFromStock()
+            redraw()
+            if (waste.length != 0) animateDraw(waste.at(-1)) // In case move was a recycle
         } else {
             const { card, sourcePile, destPile } = fmove
             handleMove(card, sourcePile, destPile)
