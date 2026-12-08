@@ -1,7 +1,7 @@
 function isStackable(card, col, state) {
     const rank1 = card % 13
     if (state['tableau'][col].length == 0) {
-        if (rank1 == 12) return true
+        if (rank1 == 12) return true;
     }
     const suit1 = Math.floor(card / 13)
 
@@ -28,7 +28,7 @@ function isFunnyStackable(card, col, state) {
         if (rank != 11) return -1
         for (let s = 0; s < 4; s++) {
             if (Math.abs(s - suit) % 2 == 0) continue // Has to be opposite color
-            if (state['foundation'][s] % 13 == 13) return s + 8 // Possible (rank in foundation array is one higher)
+            if (state['foundation'][s] == 13) return s + 8 // Possible (rank in foundation array is one higher)
         }
     }
     if (rank == 11) return -1 // Can only be possible with queens on empty column
@@ -54,7 +54,9 @@ function canGoInFountain(card, state) {
 }
 
 export function hint(state) {
-    let bestmove;
+    console.log('in solver.js; state: ')
+    console.log(structuredClone(state))
+
     const viablemoves = []
     // Viable moves can be 
     // - card to foundation from waste (1)
@@ -97,9 +99,8 @@ export function hint(state) {
         if (lonecard) { // Check if lone card can go in fountain
             const f = canGoInFountain(card, state)
             if (f != -1) viablemoves.push(`${i}-${f}`) // (2)
-        } else { // Check if can go in fountain anyway despite being in stack
-            if (j == 0 && rank == 12) continue // If its a stack of cards starting with king on an empty column, no moves need to be made
-
+            if (j == 0 && rank == 12) continue // If its a lone king and can't go on the fountain, no moves need to be made
+        } else {
             // (2) Also check if bottom of stack can go in fountain
             const lastcard = state['tableau'][i].at(-1)
             const f = canGoInFountain(lastcard, state)
@@ -125,6 +126,7 @@ export function hint(state) {
 
         // (3), (6)
         // Check if card or stack can go on other column
+        if (j == 0 && rank == 12) continue
         for (let k = 0; k < 7; k++) {
             if (k == i) continue
             if (isStackable(card, k, state)) {

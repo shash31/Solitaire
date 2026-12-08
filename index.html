@@ -76,6 +76,8 @@
             Hint
         </button>
 
+        <button id="autofinish" class="hidden">Auto complete</button>
+
         <button id="help">
             <svg fill="white" id="help-svg" viewBox="0 0 36 36" version="1.1"
                 preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"
@@ -92,21 +94,21 @@
     </section>
 
     <section id="game">
-        <div id="deck"></div>
-        <div id="flipped"></div>
+        <div id="stock"></div>
+        <div id="waste" data-pile="7"></div>
 
-        <div id="clubs" class="card-container"></div>
-        <div id="hearts" class="card-container"></div>
-        <div id="spades" class="card-container"></div>
-        <div id="diamonds" class="card-container"></div>
+        <div id="spades" class="card-container" data-pile="8"></div>
+        <div id="hearts" class="card-container" data-pile="9"></div>
+        <div id="clubs" class="card-container" data-pile="10"></div>
+        <div id="diamonds" class="card-container" data-pile="11"></div>
 
-        <div class="tableau"></div>
-        <div class="tableau"></div>
-        <div class="tableau"></div>
-        <div class="tableau"></div>
-        <div class="tableau"></div>
-        <div class="tableau"></div>
-        <div class="tableau"></div>
+        <div class="tableau" data-pile="0"></div>
+        <div class="tableau" data-pile="1"></div>
+        <div class="tableau" data-pile="2"></div>
+        <div class="tableau" data-pile="3"></div>
+        <div class="tableau" data-pile="4"></div>
+        <div class="tableau" data-pile="5"></div>
+        <div class="tableau" data-pile="6"></div>
     </section>
 
     <footer>

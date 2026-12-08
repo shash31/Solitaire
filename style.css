@@ -4,6 +4,7 @@
     box-sizing: border-box;
     /* outline: 1px solid red; */
     --vt-duration: 0.6s;
+    --cf-duration: 0.4s;
 }
 
 body {
@@ -97,8 +98,20 @@ header {
     }
 }
 
+#autofinish {
+    margin-left: auto;
+}
+
+#autofinish.hidden {
+    display: none;
+}
+
 #help {
     margin-left: auto;
+}
+
+#help.auto {
+    margin-left: 0;
 }
 
 #undo-svg,
@@ -123,7 +136,7 @@ header {
     margin: 2dvh auto;
 }
 
-#deck svg {
+#stock svg {
     display: block;
 }
 
@@ -150,6 +163,26 @@ header {
     animation-duration: var(--vt-duration);
 }
 
+::view-transition-new(*):only-child {
+  animation-duration: var(--cf-duration);
+}
+
+::view-transition-old(*):only-child {
+  animation-duration: var(--cf-duration);
+}
+
+::view-transition-new(.no-fade-child):only-child {
+  animation: none;
+}
+
+::view-transition-old(.no-fade-child):only-child {
+  animation: none;
+}
+
+#waste > * {
+    view-transition-class: no-fade-child;
+}
+
 .card-container {
     outline: 4px solid white;
     border-radius: 10px;
@@ -173,18 +206,18 @@ header {
     border-radius: 8px;
 }
 
-#flipped {
+#waste {
     grid-column: 2 / 4;
     display: flex;
     --card-w: calc(50% - 0.5dvw);
     /* --card-w: 50%; */
 }
 
-#flipped .card {
+#waste .card {
     flex: 0 0 var(--card-w);
 }
 
-#flipped .card:not(:first-child) {
+#waste .card:not(:first-child) {
     margin-left: calc(var(--card-w)*-0.8);
 }
 
