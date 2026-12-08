@@ -4,6 +4,7 @@
     box-sizing: border-box;
     /* outline: 1px solid red; */
     --vt-duration: 0.6s;
+    --vt-easing: ease; /* script.js sets this to linear for the autofinish */
     --cf-duration: 0.4s;
 }
 
@@ -159,8 +160,10 @@ header {
     }
 }
 
+/* How every card slides to its new place */
 ::view-transition-group(*) {
     animation-duration: var(--vt-duration);
+    animation-timing-function: var(--vt-easing);
 }
 
 ::view-transition-new(*):only-child {
@@ -171,12 +174,16 @@ header {
   animation-duration: var(--cf-duration);
 }
 
+/* Waste cards (see #waste > * below) that appear or disappear don't fade: a new one is shown straight away
+   and an old one is gone straight away. Hiding the old snapshot matters, because with only `animation: none`
+   it would stay fully visible for the whole transition. */
 ::view-transition-new(.no-fade-child):only-child {
   animation: none;
 }
 
 ::view-transition-old(.no-fade-child):only-child {
   animation: none;
+  display: none;
 }
 
 #waste > * {

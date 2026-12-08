@@ -12,6 +12,20 @@ export const TABLEAU_COUNT = 7
 export const WASTE_PILE = 7
 export const FIRST_FOUNDATION_PILE = 8
 
+export function isTableauPile(pile) {
+    return pile < TABLEAU_COUNT
+}
+
+export function isFoundationPile(pile) {
+    return pile >= FIRST_FOUNDATION_PILE
+}
+
+// The card on top of a foundation (undefined if it is empty). foundationCounts is indexed like SUIT_ORDER.
+export function getFoundationTopCard(foundationCounts, suitIndex) {
+    const count = foundationCounts[suitIndex]
+    return count === 0 ? undefined : suitIndex * CARDS_PER_SUIT + count - 1
+}
+
 export function getRank(card) {
     return card % CARDS_PER_SUIT
 }
