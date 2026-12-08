@@ -1,55 +1,46 @@
-function isStackable(card, col, state) {
-    const rank1 = card % 13
-    if (state['tableau'][col].length == 0) {
-        if (rank1 == 12) return true;
-    }
-    const suit1 = Math.floor(card / 13)
+import {
+    SUIT_ORDER, CARDS_PER_SUIT, KING_RANK, TABLEAU_COUNT, WASTE_PILE, FIRST_FOUNDATION_PILE,
+    getRank, getSuitIndex, areSuitsOppositeColor, canPlaceOnTableau, canPlaceOnFoundation,
+} from './cards.js'
 
-    const card2 = state['tableau'][col].at(-1)
-    const rank2 = card2 % 13
-    const suit2 = Math.floor(card2 / 13)
-    if (Math.abs(suit1 - suit2) % 2 != 0) {
-        if (rank1 == rank2 - 1) return true;
-    }
-    return false;
+function isStackable(card, col, state) {
+    return canPlaceOnTableau(card, state['tableau'][col].at(-1))
 }
 
 function isFunnyStackable(card, col, state) {
     // (5), (6)
     // If in this function, card is not directly stackable so no need to check for that
     // Check if card can be drawn from foundation to make it stackable
-    const rank = card % 13
-    if (rank == 12) return -1 // Not possible with kings
+    const rank = getRank(card)
+    if (rank == KING_RANK) return -1 // Not possible with kings
     if (rank == 0) return -1 // Aces should go in fountain already
-    const suit = Math.floor(card / 13)
+    const suit = getSuitIndex(card)
 
     if (state['tableau'][col].length == 0) {
         // Funny stack can only work with queen for empty column
         if (rank != 11) return -1
-        for (let s = 0; s < 4; s++) {
-            if (Math.abs(s - suit) % 2 == 0) continue // Has to be opposite color
-            if (state['foundation'][s] == 13) return s + 8 // Possible (rank in foundation array is one higher)
+        for (let s = 0; s < SUIT_ORDER.length; s++) {
+            if (!areSuitsOppositeColor(s, suit)) continue // Has to be opposite color
+            if (state['foundation'][s] == CARDS_PER_SUIT) return FIRST_FOUNDATION_PILE + s // Possible (rank in foundation array is one higher)
         }
     }
     if (rank == 11) return -1 // Can only be possible with queens on empty column
 
     const lastcard = state['tableau'][col].at(-1)
-    const lastrank = lastcard % 13
-    const lastsuit = Math.floor(lastcard / 13)
-    if (Math.abs(suit - lastsuit) % 2 != 0) return -1 // Has to be same color for funny stack
+    const lastrank = getRank(lastcard)
+    const lastsuit = getSuitIndex(lastcard)
+    if (areSuitsOppositeColor(suit, lastsuit)) return -1 // Has to be same color for funny stack
     if (lastrank != rank + 2) return -1 // Has to be 2 higher
-    for (let s = 0; s < 4; s++) {
-        if (Math.abs(s - suit) % 2 == 0) continue // Has to be opposite color
-        if (state['foundation'][s] % 13 == lastrank) return s + 8 // Possible (rank in foundation array is one higher)
+    for (let s = 0; s < SUIT_ORDER.length; s++) {
+        if (!areSuitsOppositeColor(s, suit)) continue // Has to be opposite color
+        if (state['foundation'][s] % CARDS_PER_SUIT == lastrank) return FIRST_FOUNDATION_PILE + s // Possible (rank in foundation array is one higher)
     }
 
     return -1;
 }
 
 function canGoInFountain(card, state) {
-    const rank = card % 13
-    const suit = Math.floor(card / 13)
-    if (rank == state['foundation'][suit]) return suit + 8;
+    if (canPlaceOnFoundation(card, state['foundation'])) return FIRST_FOUNDATION_PILE + getSuitIndex(card)
     return -1;
 }
 
@@ -61,11 +52,11 @@ export function hint(state) {
     // Viable moves can be 
     // - card to foundation from waste (1)
     // - card to foundation from tableau (2)
+    // - (Special case) Move card from tableau to other column to put card in foundation (7)
     // - card from tableau to other column to reveal unknown card (3)
+    // - (Special case) Move card from foundation to tableau to stack card from other column in tableau revealing unknown card (6)
     // - card from waste to tableau (4)
     // - (Special case) Move card from foundation to tableau to stack card from waste (5)
-    // - (Special case) Move card from foundation to tableau to stack card from other column in tableau revealing unknown card (6)
-    // - (Special case) Move card from tableau to other column to put card in foundation (7)
     // - deal card from deck (8)
 
     // Priority should be unrevealing more of tableau then maybe taking more of waste then going to foundation (unsure)
@@ -73,20 +64,10 @@ export function hint(state) {
     // (1)
     const wastecard = state['waste'].at(-1)
     const fpile = canGoInFountain(wastecard, state)
-    if (fpile != -1) viablemoves.push(`7-${fpile}`)
+    if (fpile != -1) viablemoves.push(`${WASTE_PILE}-${fpile}`)
 
     // (2), (3), (4), (5), (6), (7)
-    for (let i = 0; i < 7; i++) {
-
-        // (4), (5)
-        if (isStackable(wastecard, i, state)) {
-            viablemoves.push(`7-${i}`) // (4)
-        } else {
-            const fcol = isFunnyStackable(wastecard, i, state) // (5)
-            if (fcol != -1) viablemoves.push(`${fcol}-${i}`)
-        }
-
-        if (state['tableau'][i].length == 0) continue
+    for (let i = 0; i < TABLEAU_COUNT; i++) {
 
         // Getting first known card
         let j = 0;
@@ -94,12 +75,11 @@ export function hint(state) {
 
         let lonecard = j == state['tableau'][i].length - 1
         const card = state['tableau'][i][j]
-        const rank = card % 13
-        const suit = Math.floor(card / 13)
+        const rank = getRank(card)
         if (lonecard) { // Check if lone card can go in fountain
             const f = canGoInFountain(card, state)
             if (f != -1) viablemoves.push(`${i}-${f}`) // (2)
-            if (j == 0 && rank == 12) continue // If its a lone king and can't go on the fountain, no moves need to be made
+            if (j == 0 && rank == KING_RANK) continue // If its a lone king and can't go on the fountain, no moves need to be made
         } else {
             // (2) Also check if bottom of stack can go in fountain
             const lastcard = state['tableau'][i].at(-1)
@@ -113,7 +93,7 @@ export function hint(state) {
                 if (fcol != -1) {
                     const cardbelow = state['tableau'][i][remaining + 1]
                     // Search other columns for same color same rank card
-                    for (let others = 0; others < 7; others++) {
+                    for (let others = 0; others < TABLEAU_COUNT; others++) {
                         if (others == i || state['tableau'][others].length == 0) continue
                         if (isStackable(cardbelow, others, state)) {
                             viablemoves.push(`${i}-${others};${cardbelow}`)
@@ -126,8 +106,8 @@ export function hint(state) {
 
         // (3), (6)
         // Check if card or stack can go on other column
-        if (j == 0 && rank == 12) continue
-        for (let k = 0; k < 7; k++) {
+        if (j == 0 && rank == KING_RANK) continue
+        for (let k = 0; k < TABLEAU_COUNT; k++) {
             if (k == i) continue
             if (isStackable(card, k, state)) {
                 viablemoves.push(`${i}-${k};${card}`) // (3)
@@ -136,10 +116,20 @@ export function hint(state) {
                 if (fcol != -1) viablemoves.push(`${fcol}-${k}`)
             }
         }
+
+        // (4), (5)
+        if (isStackable(wastecard, i, state)) {
+            viablemoves.push(`${WASTE_PILE}-${i}`) // (4)
+        } else {
+            const fcol = isFunnyStackable(wastecard, i, state) // (5)
+            if (fcol != -1) viablemoves.push(`${fcol}-${i}`)
+        }
+
+        if (state['tableau'][i].length == 0) continue
     }
 
     // (8)
-    viablemoves.push('7')
+    viablemoves.push(String(WASTE_PILE))
 
     return viablemoves
 }
@@ -154,19 +144,19 @@ function makeMove(move, state) {
 
 export function solvable(deckpile) {
     // Solution is a search problem
-    
+
     // DFS
 }
 
-export function moveForCard(card, col, state, stack=false) {
+export function moveForCard(card, col, state, stack = false) {
     // Function for clicking instead of drag and drop
-    
+
     // First check if can go in fountain
     const f = canGoInFountain(card, state)
     if (f != -1) return f
 
     // Check if can go somewhere in tableau
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < TABLEAU_COUNT; i++) {
         if (i == col) continue
 
         if (isStackable(card, i, state)) return i

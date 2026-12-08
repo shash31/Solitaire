@@ -9,4 +9,3 @@ Made with vanilla HTML, JS, CSS
 - Leaderboards
 - Solver
 - Draw 1 / Draw 3 option
-- Auto-complete

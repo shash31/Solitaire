@@ -464,7 +464,7 @@ async function autofinish() {
         if (fmove == null) {
             drawFromStock()
             redraw()
-            if (waste.length != 0) animateDraw(waste.at(-1)) // In case move was a recycle
+            if (waste.length != 0) await animateDraw(waste.at(-1)) // In case move was a recycle
         } else {
             const { card, sourcePile, destPile } = fmove
             handleMove(card, sourcePile, destPile)
