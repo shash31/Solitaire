@@ -31,6 +31,7 @@ export const pileEls = [...tableauEls, wasteEl, ...foundationEls]
 const timeEl = document.getElementById('time-placeholder')
 const moveCountEl = document.getElementById('movecount')
 const autofinishBtn = document.getElementById('autofinish')
+const solveBtn = document.getElementById('solver')
 const helpBtn = document.getElementById('help')
 
 // ---------------------------------------------------------------------------
@@ -97,7 +98,7 @@ function renderStatus(view) {
     moveCountEl.textContent = `Moves: ${view.moveCount}`
 
     autofinishBtn.classList.toggle('hidden', !view.showAutoFinish)
-    helpBtn.classList.toggle('auto', view.showAutoFinish)
+    solveBtn.classList.toggle('hidden', view.showAutoFinish)
 }
 
 export function renderBoard(view) {
@@ -219,6 +220,7 @@ export async function animateDraw(card) {
     const animation = wasteCard.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
         { duration: DRAW_ANIMATION_DURATION_MS, fill: 'backwards' }
+        // { duration: 1000, fill: 'backwards' }
     )
 
     animation.finished.then(() => {

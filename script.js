@@ -3,7 +3,7 @@ import {
     getSuitIndex, isTableauPile, isFoundationPile, getFoundationTopCard,
     canPlaceOnTableau, canPlaceOnFoundation,
 } from './cards.js'
-import { hint, moveForCard, solvable } from './solver.js'
+import { hint, moveForCard, solution, solvable } from './solver.js'
 import { JSConfetti } from './confetti.js'
 import {
     gameEl, stockEl, pileEls,
@@ -70,13 +70,14 @@ const newGameBtn = document.getElementById('newgame')
 const undoBtn = document.getElementById('undo')
 const hintBtn = document.getElementById('hint')
 const autofinishBtn = document.getElementById('autofinish')
+const solveBtn = document.getElementById('solver')
 
 const confetti = new JSConfetti()
 
 // Attaching event listeners
 newGameBtn.addEventListener('click', newGame)
 undoBtn.addEventListener('click', undo)
-stockEl.addEventListener('click', handleStockClick)
+stockEl.addEventListener('click', () => handleStockClick()) // Not passed directly: the click event would count as autosolve
 pileEls.forEach((pile) => { pile.addEventListener('dragover', (e) => { e.preventDefault() }) })
 pileEls.forEach((pile, ind) => { pile.addEventListener('drop', handleCardDrop) })
 // The cards are created again on every render, so clicks and drags are caught once on the board
@@ -84,6 +85,7 @@ gameEl.addEventListener('click', handleCardClick)
 gameEl.addEventListener('dragstart', handleCardDragStart)
 hintBtn.addEventListener('click', showHint)
 autofinishBtn.addEventListener('click', autofinish)
+solveBtn.addEventListener('click', solve)
 
 newGame()
 
@@ -138,6 +140,7 @@ function canMoveCard(card, sourcePile, destPile) {
 
     let multipleCards = false
     if (isTableauPile(sourcePile)) {
+        if (getFaceUpIndex(sourcePile, card) === -1) return false
         multipleCards = tableau[sourcePile].at(-1) !== card
     }
 
@@ -149,10 +152,9 @@ function canMoveCard(card, sourcePile, destPile) {
     return canPlaceOnTableau(card, tableau[destPile].at(-1))
 }
 
+// Returns true if the move was made
 function handleMove(card, sourcePile, destPile) {
     if (canMoveCard(card, sourcePile, destPile)) {
-        console.log('BEFORE')
-        printState()
         let revealed = false
         if (isTableauPile(sourcePile)) {
             let ind = tableau[sourcePile].indexOf(card)
@@ -179,9 +181,9 @@ function handleMove(card, sourcePile, destPile) {
         }
         moveCount++
         history.push({ move: formatMove(sourcePile, destPile, card), revealed: revealed })
-        console.log('AFTER')
-        printState()
+        return true
     }
+    return false
 }
 
 function incrementFountain(suit) {
@@ -215,14 +217,23 @@ function canAutoFinish() {
 }
 
 // The game in the format solver.js expects. Face-down cards are -1.
-function getState() {
-    return {
-        waste: [...waste],
+function getState(forHint = true) {
+    let state = {
+        waste: waste.at(-1),
         tableau: tableau.map((column, columnIndex) =>
             column.map((card, index) => (index < faceDownCounts[columnIndex] ? -1 : card))
         ),
         foundation: [...foundationCounts],
     }
+    if (!forHint) { // For solution, we send it with entire stock and waste (order doesn't matter much) and moves for the solution
+        state['waste'] = stock.concat(waste)
+        state['tableau'] = tableau.map(col => col.slice())
+        state['faceDownCounts'] = faceDownCounts.slice()
+        state['moves'] = []
+        console.log(state)
+    }
+
+    return state
 }
 
 // ---------------------------------------------------------------------------
@@ -331,8 +342,8 @@ function newGame() {
 function undo() {
     if (history.length == 0 || isBusy || isWon) return
 
-    console.log('BEFORE UNDO')
-    printState()
+    // console.log('BEFORE UNDO')
+    // printState()
 
     const { move: lastmove, revealed: revealed } = history.pop()
     moveCount++
@@ -371,23 +382,24 @@ function undo() {
         if (revealed) faceDownCounts[srcPile]++
     }
 
-    console.log('AFTER UNDO')
-    printState()
+    // console.log('AFTER UNDO')
+    // printState()
 
     updateBoard(getView, { animate: true, duration: MOVE_TRANSITION_DURATION })
 }
 
-function handleStockClick() {
-    if (isBusy) return
+async function handleStockClick(autosolve = false) {
+    if (isBusy && !autosolve) return
+    // console.log('clicked stock')
     if (!isDealt) {
         dealTableau()
-        dealWithAnimation()
+        await dealWithAnimation()
         startTimer()
         printState()
     } else {
         drawFromStock()
         redraw()
-        if (waste.length != 0) animateDraw(waste.at(-1)) // In case move was a recycle
+        if (waste.length != 0) await animateDraw(waste.at(-1)) // In case move was a recycle
     }
 }
 
@@ -424,36 +436,14 @@ function handleCardClick(e) {
     const cardEl = e.target.closest('.card')
     if (!cardEl) return
     if (isBusy) return
-    console.log('CLICKING')
-    console.log(cardEl)
     const card = Number(cardEl.dataset.card)
     const cardSrcPile = Number(cardEl.dataset.pile)
-    const possibleMoves = hint(getState())
-    console.log('Possible moves: ', possibleMoves)
-    for (const move of possibleMoves) {
-        if (move == DRAW_MOVE || move == RECYCLE_MOVE) continue
+    const multiple = card != getTopCard(cardSrcPile)
+    const possibleMove = moveForCard(card, cardSrcPile, getState(), multiple)
 
-        const { sourcePile: srcPile, destPile: dstPile, card: moveCard } = parseMove(move)
-        console.log(srcPile, dstPile, moveCard)
-        if (srcPile == cardSrcPile) {
-            if (moveCard) {
-                if (moveCard == card) {
-                    console.log('compatible move: ', move)
-                    handleMove(card, srcPile, dstPile)
-                    updateBoard(getView, { animate: true, duration: MOVE_TRANSITION_DURATION })
-                    return
-                }
-            } else {
-                console.log(getTopCard(cardSrcPile))
-                console.log(card)
-                if (getTopCard(cardSrcPile) == card) { // Make sure card being clicked is at bottom
-                    console.log('compatible move: ', move)
-                    handleMove(card, srcPile, dstPile)
-                    updateBoard(getView, { animate: true, duration: MOVE_TRANSITION_DURATION })
-                    return
-                }
-            }
-        }
+    if (possibleMove != -1) {
+        handleMove(card, cardSrcPile, possibleMove)
+        updateBoard(getView, { animate: true, duration: MOVE_TRANSITION_DURATION })
     }
 }
 
@@ -476,6 +466,51 @@ async function autofinish() {
         }
     }
 }
+
+let stop = false
+
+async function solve() {
+    if (isBusy) return
+    stop = false
+    if (!isDealt) { // Deal on screen first, so the board always shows the state the solver is given
+        dealTableau()
+        await dealWithAnimation() // Leaves isBusy false again
+        startTimer()
+    }
+    isBusy = true
+    solution.length = 0
+    const isSolvable = solvable(getState(false))
+    console.log('Solvable: ', isSolvable)
+    console.log('Solution: ', solution)
+
+    for (const move of isSolvable ? solution : []) {
+        if (stop) break
+        const { sourcePile, destPile, card } = parseMove(move)
+        if (sourcePile == WASTE_PILE) {
+            // Turn over the stock until the card is on top of the waste (the solver treats the whole stock as reachable)
+            let drawsLeft = stock.length + waste.length + 1
+            while (waste.at(-1) != card && drawsLeft-- > 0) {
+                await handleStockClick(true)
+            }
+        }
+        if (!handleMove(card, sourcePile, destPile)) {
+            console.log('Solver move was rejected, stopping: ', move)
+            redraw() // Show the real state
+            break
+        }
+        await updateBoard(getView, {
+            animate: true,
+            duration: AUTOFINISH_TRANSITION_DURATION,
+            easing: AUTOFINISH_TRANSITION_EASING
+        })
+    }
+    isBusy = false
+    redraw() // Brings the Solve / Auto complete buttons back, and the board up to date whatever way the loop ended
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') stop = true
+});
 
 // ---------------------------------------------------------------------------
 // Hints

@@ -107,12 +107,12 @@ header {
     display: none;
 }
 
-#help {
+#solver {
     margin-left: auto;
 }
 
-#help.auto {
-    margin-left: 0;
+#solver.hidden {
+    display: none;
 }
 
 #undo-svg,
