@@ -93,6 +93,8 @@ function initialState() {
     stopTimer()
     stock = Array.from({ length: 52 }, (_, i) => i); // Should be named stock
     shuffle()
+    console.log('Initial stock:')
+    console.log([...stock])
     waste = []
     foundationCounts = SUIT_ORDER.map(() => 0) // Cards on each foundation, indexed like SUIT_ORDER
     tableau = Array.from({ length: 7 }, (_) => []) // Tracking tableau stacks
@@ -103,6 +105,18 @@ function initialState() {
     elapsedSeconds = 0;
     isWon = false
     isBusy = false // true when animation is running
+}
+
+function alwaysSolvable() {
+    // Making sure shuffle is always solvable
+    dealTableau()
+    solution.length = 0
+    while (!solvable(getState(false))) {
+        initialState()
+        dealTableau()
+        solution.length = 0
+    }
+    undoTableauDeal()
 }
 
 function shuffle() {
@@ -335,7 +349,9 @@ async function dealWithAnimation() {
 // ---------------------------------------------------------------------------
 
 function newGame() {
+    if (isBusy) return
     initialState()
+    alwaysSolvable()
     redraw()
 }
 

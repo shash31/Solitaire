@@ -276,7 +276,7 @@ export function solvable(state, visited = new Set(), metrics={ nodes: 0 }) {
 
     if (checkWin(state)) return true
 
-    if (metrics['nodes'] > 5000) { console.log('node limit exceeded'); return false }
+    if (metrics['nodes'] > 100000) { console.log(metrics['nodes']); console.log('node limit exceeded'); return false }
 
     const key = stateKey(state)
     if (visited.has(key)) return false

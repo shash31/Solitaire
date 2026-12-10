@@ -7,5 +7,5 @@ Made with vanilla HTML, JS, CSS
 - Touch screen support
 - Sound Effects
 - Leaderboards
-- Solver
 - Draw 1 / Draw 3 option
+- Make solver more efficient
