@@ -117,6 +117,7 @@ function alwaysSolvable() {
         solution.length = 0
     }
     undoTableauDeal()
+    moveCount--
 }
 
 function shuffle() {

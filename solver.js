@@ -268,7 +268,7 @@ function checkWin(state) {
 }
 
 export const solution = []
-export function solvable(state, visited = new Set(), metrics={ nodes: 0 }) {
+export function solvable(state, visited = new Set(), metrics = { nodes: 0 }) {
     // Solution is a search problem
     // DFS
     metrics['nodes']++
